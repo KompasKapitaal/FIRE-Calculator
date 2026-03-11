@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+font-family:Arial, sans-serif;
+background:#0b1d3a;
+color:white;
+margin:0;
+display:flex;
+justify-content:center;
+padding:20px;
+}
+
+.container{
+background:#12284c;
+padding:30px;
+border-radius:14px;
+width:100%;
+max-width:750px;
+box-shadow:0 10px 25px rgba(0,0,0,0.4);
+}
+
+.logo{
+display:flex;
+justify-content:center;
+margin-bottom:10px;
+}
+
+.logo img{
+max-width:260px;
+height:auto;
+}
+
+h1{
+color:#d4af37;
+text-align:center;
+margin-bottom:25px;
+}
+
+.slider-group{
+margin-bottom:20px;
+}
+
+label{
+display:block;
+margin-bottom:5px;
+}
+
+.slider-value{
+float:right;
+color:#d4af37;
+}
+
+input[type=range]{
+width:100%;
+}
+
+button{
+background:#d4af37;
+border:none;
+padding:14px;
+width:100%;
+font-weight:bold;
+border-radius:6px;
+cursor:pointer;
+margin-top:10px;
+}
+
+button:hover{
+background:#e6c55a;
+}
+
+.result{
+margin-top:20px;
+text-align:center;
+font-size:18px;
+}
+
+.chart-container{
+display:flex;
+justify-content:center;
+align-items:center;
+width:100%;
+margin-top:30px;
+}
+
+.chart-wrapper{
+width:100%;
+max-width:650px;
+aspect-ratio:16/9;
+}
+
+canvas{
+width:100% !important;
+height:100% !important;
+background:white;
+border-radius:8px;
+}
+
+.tools-button{
+display:block;
+text-align:center;
+background:#d4af37;
+color:#0b1d3a;
+padding:14px;
+border-radius:6px;
+font-weight:bold;
+text-decoration:none;
+margin-top:30px;
+}
+
+.tools-button:hover{
+background:#e6c55a;
+}
+
+@media (max-width:600px){
+
+.logo img{
+max-width:200px;
+}
+
+h1{
+font-size:22px;
+}
+
+.result{
+font-size:16px;
+}
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="logo">
+<img src="https://kompaskapitaal1.wordpress.com/wp-content/uploads/2026/03/kompaskapitaal-5-e1773080574209.png" alt="KompasKapitaal logo">
+</div>
+
+<h1>FIRE Calculator</h1>
+
+<div class="slider-group">
+<label>Huidig vermogen <span class="slider-value" id="vermogenValue"></span></label>
+<input type="range" id="vermogen" min="0" max="500000" step="5000" value="50000">
+</div>
+
+<div class="slider-group">
+<label>Maandelijkse uitgaven <span class="slider-value" id="uitgavenValue"></span></label>
+<input type="range" id="uitgaven" min="500" max="6000" step="100" value="2000">
+</div>
+
+<div class="slider-group">
+<label>Maandelijkse investering <span class="slider-value" id="inlegValue"></span></label>
+<input type="range" id="inleg" min="0" max="5000" step="50" value="500">
+</div>
+
+<div class="slider-group">
+<label>Gemiddeld rendement <span class="slider-value" id="rendementValue"></span></label>
+<input type="range" id="rendement" min="1" max="12" step="0.5" value="7">
+</div>
+
+<button onclick="bereken()">Bereken FIRE</button>
+
+<div class="result" id="result"></div>
+
+<div class="chart-container">
+<div class="chart-wrapper">
+<canvas id="grafiek"></canvas>
+</div>
+</div>
+
+<a class="tools-button" href="https://kompaskapitaal1.wordpress.com/tools/">
+Klik hier voor meer tools
+</a>
+
+</div>
+
+<script>
+
+let chart;
+
+const sliders=["vermogen","uitgaven","inleg","rendement"];
+
+sliders.forEach(id=>{
+
+let slider=document.getElementById(id);
+let display=document.getElementById(id+"Value");
+
+function update(){
+
+if(id==="rendement"){
+display.innerText=slider.value+"%";
+}else{
+display.innerText="€"+Number(slider.value).toLocaleString();
+}
+
+}
+
+slider.oninput=update;
+update();
+
+});
+
+function bereken(){
+
+let vermogen=parseFloat(document.getElementById("vermogen").value);
+let uitgaven=parseFloat(document.getElementById("uitgaven").value);
+let inleg=parseFloat(document.getElementById("inleg").value);
+let rendement=parseFloat(document.getElementById("rendement").value)/100;
+
+let doel=uitgaven*12*25;
+
+let labels=[];
+let vermogenData=[];
+let fireData=[];
+
+let jaren=0;
+
+while(vermogen<doel && jaren<80){
+
+labels.push("Jaar "+jaren);
+vermogenData.push(Math.round(vermogen));
+fireData.push(doel);
+
+vermogen=vermogen*(1+rendement)+(inleg*12);
+
+jaren++;
+
+}
+
+labels.push("FIRE ("+jaren+" jaar)");
+vermogenData.push(Math.round(vermogen));
+fireData.push(doel);
+
+document.getElementById("result").innerHTML=
+"🔥 FIRE vermogen: <strong>€"+doel.toLocaleString()+"</strong><br>"+
+"⏳ Tijd tot FIRE: <strong>"+jaren+" jaar</strong>";
+
+if(chart){
+chart.destroy();
+}
+
+chart=new Chart(document.getElementById("grafiek"),{
+
+type:"line",
+
+data:{
+labels:labels,
+datasets:[
+{
+label:"Jouw vermogen",
+data:vermogenData,
+borderColor:"#d4af37",
+borderWidth:3,
+pointRadius:0
+},
+{
+label:"FIRE doel",
+data:fireData,
+borderColor:"#888",
+borderDash:[6,6],
+borderWidth:2,
+pointRadius:0
+}
+]
+},
+
+options:{
+responsive:true,
+maintainAspectRatio:true
+}
+
+});
+
+}
+
+</script>
+
+</body>
+</html>
